@@ -34,6 +34,7 @@ export function mapMarketItem (marketItem, metadata, tokenId, account, hasMarket
     price: marketItem.price ? ethers.utils.formatUnits(marketItem.price, 'ether') : undefined,
     tokenId: marketItem.tokenId || tokenId,
     marketItemId: marketItem.marketItemId || undefined,
+    expirationTime: marketItem.expirationTime ? Number(marketItem.expirationTime) : undefined,
     creator: marketItem.creator || account,
     seller: marketItem.seller || undefined,
     owner: marketItem.owner || account,

@@ -28,6 +28,7 @@ contract Marketplace is ReentrancyGuard {
         address payable seller;
         address payable owner;
         uint256 price;
+        uint256 expirationTime;
         bool sold;
         bool canceled;
     }
@@ -68,6 +69,9 @@ contract Marketplace is ReentrancyGuard {
 
         address creator = NFT(nftContractAddress).getTokenCreatorById(tokenId);
 
+        // set expiration time to 7 days from now
+        uint256 expiration = block.timestamp + 7 days;
+
         marketItemIdToMarketItem[marketItemId] = MarketItem(
             marketItemId,
             nftContractAddress,
@@ -76,6 +80,7 @@ contract Marketplace is ReentrancyGuard {
             payable(msg.sender),
             payable(address(0)),
             price,
+            expiration,
             false,
             false
         );
@@ -139,6 +144,8 @@ contract Marketplace is ReentrancyGuard {
     function createMarketSale(address nftContractAddress, uint256 marketItemId) public payable nonReentrant {
         uint256 price = marketItemIdToMarketItem[marketItemId].price;
         uint256 tokenId = marketItemIdToMarketItem[marketItemId].tokenId;
+        // ensure listing hasn't expired
+        require(block.timestamp < marketItemIdToMarketItem[marketItemId].expirationTime, "NFT listing has expired");
         require(msg.value == price, "Please submit the asking price in order to continue");
 
         marketItemIdToMarketItem[marketItemId].owner = payable(msg.sender);

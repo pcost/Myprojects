@@ -70,6 +70,7 @@ export default function NFTCard ({ nft, action, updateNFT }) {
   const [newPrice, setPrice] = useState(0)
   const classes = useStyles()
   const { name, description, image } = nft
+  const isExpired = nft.expirationTime ? (Date.now() / 1000) > Number(nft.expirationTime) : false
 
   useEffect(() => {
     getAndSetListingFee(marketplaceContract, setListingFee)
@@ -99,6 +100,9 @@ export default function NFTCard ({ nft, action, updateNFT }) {
   }
 
   async function buyNft (nft) {
+    if (nft.expirationTime && (Date.now() / 1000) > Number(nft.expirationTime)) {
+      throw new Error('Listing has expired')
+    }
     const price = ethers.utils.parseUnits(nft.price.toString(), 'ether')
     const transaction = await marketplaceContract.createMarketSale(nftContract.address, nft.marketItemId, {
       value: price
@@ -165,7 +169,8 @@ export default function NFTCard ({ nft, action, updateNFT }) {
       />
 
       <CardContent className={classes.cardContent} >
-        <NFTName name={name}/>
+  <NFTName name={name}/>
+  {nft.expirationTime && <div style={{ fontSize: '12px', color: isExpired ? '#d32f2f' : '#555' }}>Expires: {new Date(Number(nft.expirationTime) * 1000).toLocaleString()}</div>}
         <NFTDescription description={description} />
         <Divider className={classes.firstDivider} />
         <Box className={classes.addressesAndPrice}>
@@ -182,10 +187,10 @@ export default function NFTCard ({ nft, action, updateNFT }) {
         <Divider className={classes.lastDivider} />
       </CardContent>
       <CardActions className={classes.cardActions}>
-        <Button size="small" onClick={() => !isLoading && onClick(nft)}>
+        <Button size="small" onClick={() => !isLoading && onClick(nft)} disabled={isExpired && action === 'buy'}>
           {isLoading
             ? <CircularProgress size="20px" />
-            : hasWeb3 && actions[action].text
+            : hasWeb3 && (isExpired && action === 'buy' ? 'Expired' : actions[action].text)
           }
         </Button>
       </CardActions>
